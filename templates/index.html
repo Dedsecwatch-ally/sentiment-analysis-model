@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analysis</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Sentiment Analysis</h1>
+        <div class="analysis-box">
+            <form id="sentimentForm">
+                <textarea id="textInput" placeholder="Enter your text here to analyze the sentiment..." required></textarea>
+                <button type="submit">Analyze Sentiment</button>
+            </form>
+            <div id="result" class="result-hidden">
+                <div class="result-content">
+                    <h3>Analysis Result</h3>
+                    <p id="sentimentResult"></p>
+                    <div class="confidence-meter">
+                        <div id="confidenceBar" class="confidence-bar"></div>
+                    </div>
+                    <p id="confidenceText"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('sentimentForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const text = document.getElementById('textInput').value;
+            const resultDiv = document.getElementById('result');
+            const sentimentResult = document.getElementById('sentimentResult');
+            const confidenceBar = document.getElementById('confidenceBar');
+            const confidenceText = document.getElementById('confidenceText');
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ text: text })
+                });
+
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                resultDiv.className = 'result-visible';
+                sentimentResult.textContent = `Sentiment: ${data.sentiment.toUpperCase()}`;
+                sentimentResult.className = data.sentiment;
+                
+                const confidence = (data.confidence * 100).toFixed(1);
+                confidenceBar.style.width = `${confidence}%`;
+                confidenceBar.className = `confidence-bar ${data.sentiment}`;
+                confidenceText.textContent = `Confidence: ${confidence}%`;
+            } catch (error) {
+                resultDiv.className = 'result-visible';
+                sentimentResult.textContent = 'Error: ' + error.message;
+                sentimentResult.className = 'error';
+                confidenceBar.style.width = '0%';
+                confidenceText.textContent = '';
+            }
+        });
+    </script>
+</body>
+</html>
